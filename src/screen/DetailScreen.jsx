@@ -1,4 +1,6 @@
 import React, { useState } from "react";
+import api from '../services/api'; // Sesuaikan path-nya jika perlu
+import { ActivityIndicator } from "react-native";
 import {
   SafeAreaView,
   View,
@@ -21,7 +23,28 @@ export default function DetailScreen({ route, navigation }) {
   const [modalVisible, setModalVisible] = useState(false);
   const [quantity, setQuantity] = useState(1);
 
+  const [produkDetail, setProdukDetail] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    // Mengambil ID dari parameter product yang dikirim dari halaman sebelumnya
+    const id = product.id; 
+    api.get(`/produk/${id}`)
+      .then(response => {
+        setProdukDetail(response.data);
+        setLoading(false);
+      })
+      .catch(error => {
+        console.error("Gagal ambil detail:", error);
+        setLoading(false);
+      });
+  }, [product.id]);
+  // Tambahkan pengecekan loading DI ATAS return
+  if (loading) return <ActivityIndicator size="large" style={{ flex: 1 }} />;
+  if (!produkDetail) return <Text>Produk tidak ditemukan</Text>;
+
   if (!product) return null;
+
 
   const descriptions = {
     1: "Facial wash lembut dari Wardah yang membantu membersihkan kulit dari debu, minyak, dan kotoran sekaligus menjaga kelembapan alami kulit.",
@@ -106,7 +129,7 @@ export default function DetailScreen({ route, navigation }) {
   const handleProceedToCheckout = () => {
     setModalVisible(false);
     navigation.navigate("Checkout", {
-      cartItems: [{ product, quantity: quantity }],
+      cartItems: [{ product: produkDetail, quantity: quantity }],
     });
     setQuantity(1);
   };
@@ -115,7 +138,7 @@ export default function DetailScreen({ route, navigation }) {
     <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }}>
       <ScrollView showsVerticalScrollIndicator={false}>
         <View>
-          <Image source={product.img} style={styles.mainImage} />
+          <Image source={{ uri: produkDetail.image_url }} style={styles.modalImg} />
           <TouchableOpacity 
             style={styles.customBackButton} 
             onPress={() => navigation.goBack()}
@@ -125,13 +148,13 @@ export default function DetailScreen({ route, navigation }) {
         </View>
 
         <View style={styles.contentContainer}>
-          <Text style={styles.name}>{product.name}</Text>
-          <Text style={styles.price}>Rp {product.price.toLocaleString()}</Text>
+          <Text style={styles.modalProductName}>{produkDetail.nama_produk}</Text>
+          <Text style={styles.modalProductPrice}>Rp {Number(produkDetail.harga).toLocaleString()}</Text>
           
           <View style={styles.divider} />
           
           <Text style={styles.infoTitle}>Detail Produk</Text>
-          <Text style={styles.desc}>{descriptions[product.id]}</Text>
+          <Text style={styles.desc}>{produkDetail.deskripsi}</Text>
 
           <View style={styles.iconRow}>
             <TouchableOpacity style={styles.cartButton} onPress={handleAddToCart}>
@@ -201,7 +224,7 @@ export default function DetailScreen({ route, navigation }) {
 
             <View style={styles.totalBox}>
               <Text style={styles.totalLabel}>Subtotal</Text>
-              <Text style={styles.totalValue}>Rp {(product.price * quantity).toLocaleString()}</Text>
+              <Text style={styles.totalValue}>Rp {(Number(produkDetail.harga) * quantity).toLocaleString()}</Text>
             </View>
 
             <View style={styles.modalActionRow}>
